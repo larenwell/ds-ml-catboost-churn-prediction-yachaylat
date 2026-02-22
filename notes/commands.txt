@@ -1,0 +1,46 @@
+whmsc.loc[whmsc['codcliente'] == 105,:]
+
+vars_=['codcliente','codservicio','invoiceid','producto',
+       'date',
+       'currcode','currrate','rate',
+       'amount','real_amount','amount_u','final_amount',
+       'taxrate','taxrate2',
+       'renovacion','cohort',
+       'usdpen',
+       'famount_pen', 'famount_pen_cat','famount_pen_notax','famount_pen_cat_notax',
+       'reactivation_time']
+
+
+df_analisis['reactivation_time_masked'] = np.where(
+    df_analisis['renovacion'] == 0, 
+    np.nan, 
+    df_analisis['reactivation_time']
+)
+
+num_agg = {
+    'real_amount': ['count','sum','mean','median','min','max'],
+    'renovacion':  ['min','max'],
+    'reactivation_time_masked': ['sum','mean','median','min','max']
+}
+
+cat_agg = {
+    col: (lambda x: x.mode().iloc[0] if not x.mode().empty else np.nan)
+    for col in feat_categorical
+}
+
+agg_dict = {**num_agg, **cat_agg}
+
+df_grouped = (
+    df_analisis
+    .groupby(['codcliente','codservicio'], as_index=False)
+    .agg(agg_dict)
+)
+
+df_grouped['target'] = (
+    df_grouped[('renovacion','max')] >= 1
+).astype(int)
+
+df_grouped.columns = [
+    '_'.join(col).rstrip('_') if isinstance(col, tuple) else col
+    for col in df_grouped.columns.values
+]

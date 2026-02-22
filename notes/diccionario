@@ -1,0 +1,209 @@
+Tener en cuenta lo siguiente:
+
+Cada fila representa un movimiento, una transacción que realiza el cliente. Se puede dar el caso que una transacción dependa de otra en caso se de un upgrade de su servicio, en ese caso se creará una nueva fila.
+
+Se cuenta con los siguientes atributos:
+
+codcliente:
+Tipo: Numérico
+Descripción: Identificador único del cliente.
+
+codservicio:
+Tipo: Numérico
+Descripción: Código que identifica el servicio contratado por el cliente. Cada servicio es un único producto.
+
+invoiceid:
+Tipo: Numérico
+Descripción: Identificador de la factura. Se puede tener dos 'codservicio' en un mismo 'invoiceid'
+
+orderid:
+Tipo: Numérico
+Descripción: Identificador del pedido asociado a la transacción.
+** Observación:
+** No se toma en cuenta por lo general esta variable
+
+familia:
+Tipo: Categórica
+Descripción: Categoría general del producto, por ejemplo, "Correo", "Hosting" o "Dominio". Esta familia agrupa un conjunto de productos.
+     
+producto:
+Tipo: Texto
+Descripción: Descripción del producto tal como aparece en la transacción original. Se reconoce por su 'codservicio'.
+
+final_familia:
+Tipo: Categórica
+Descripción: Familia final a la que pertenece producto, que puede haberse ajustado a partir de transformaciones en el pipeline.
+
+final_producto:
+Tipo: Texto
+Descripción: Nombre final del producto, luego de aplicar lógicas de transformación.
+** Observación:
+** Casi siempre serán igual familia y final_famililia, producto y final_producto. Tomar en cuenta las familias finales.
+
+domain:
+Tipo: Texto
+Descripción: Nombre de dominio asociado a la transacción (si aplica).
+Es independiente.
+
+tld:
+Tipo: Texto
+Descripción: Dominio de nivel superior (Top-Level Domain), por ejemplo, "pe" o "com". Indica la terminación de tu dominio
+
+date:
+Tipo: Fecha
+Descripción: Fecha de la transacción o emisión de la factura.
+
+date_u:
+Tipo: Fecha
+Descripción: Fecha de actualización o la fecha asociada a algún cambio en el servicio. En algunos casos puede estar vacía (NaT).
+** Observación:
+*** NaT: La cuenta nunca hizo un upgrade en su periodo de vida
+
+start_date:
+Tipo: Fecha
+Descripción: Fecha de inicio del servicio o contrato.
+** Observación:
+*** Existen casos donde los date >> start_date. Se debe validar.
+
+end_date:
+Tipo: Fecha
+Descripción: Fecha de finalización del servicio o contrato.
+
+periodo:
+Tipo: Categórica
+Descripción: Duración del contrato expresada en categorías (ej. "Monthly", "Annual", "Biennial", etc.). Se calcula basado en la diferencia entre start_date y end_date
+
+currcode:
+Tipo: Texto
+Descripción: Código de la moneda (por ejemplo, PEN para soles peruanos o USD para dólares).
+
+currrate:
+Tipo: Numérico
+Descripción: Valor numérico representativo del tipo de cambio asociada a la moneda: 1 para PEN, 3.88 para USD.
+** Casos:
+*** Valores: 1 o 3.88
+*** 3.88: tipo de cambio de dolar a soles. Se debe validar, ya que debería ser fluctuante y no solo un valor constante
+
+rate:
+Tipo: Numérico
+Descripción: Factor de conversión o tasa aplicada a la transacción (relacionado con conversiones o redondeos de montos).
+** Casos:
+*** Valores: 1, 3.88, 0.25
+*** Se debe validar con el negocio
+
+amount:
+Tipo: Numérico
+Descripción: Monto original de la transacción según la factura. Precio catálogo
+
+real_amount:
+Tipo: Numérico
+Descripción: Monto real calculado, que puede incluir sumas o ajustes a partir de diferentes líneas de factura. En conclusión se consider el precio real pagado, que se debita de la tarjeta del apoderado comercial.
+
+amount_u:
+Tipo: Numérico
+Descripción: Monto asociado a actualizaciones o a una segunda transacción (por ejemplo, en renovaciones). La cantidad de dinero que se paga en hacer un upgrade.
+
+taxrate:
+Tipo: Numérico
+Descripción: Porcentaje de impuesto aplicado a la transacción. Representa el IGV (Impuesto General de las Ventas).
+
+taxrate2:
+Tipo: Numérico
+Descripción: Impuesto aplicado en caso se realice algun servicio en otro país. Por el momento es cero.
+
+renovacion:
+Tipo: Numérico
+Descripción: Indicador del número de renovaciones; 0 indica alta (primera contratación) y valores mayores a 0 indican renovaciones.
+** Ejemplo: 
+*** 1er contrato de un año (1), 2do contraro de dos años (2). En total se realiza se ha realizado dos contrataciones por 3 años.
+
+status:
+Tipo: Texto
+Descripción: Estado final del servicio (por ejemplo, "Active").
+** Casos:
+*** Suspendido y Activo se mantienes, todo los demás ser considerado cancelado por lógica de negocio.
+*** Suspendido: 30 días. al día 31 se cancela, se elimina del servidor.
+
+country:
+Tipo: Texto
+Descripción: País del cliente (ejemplo: "PE" para Perú).
+** Observación:
+*** La Mayoría son PE. 
+*** Tomar en cuenta que el dominio debería de pertenecer a algún representa legal de la empresa, en caso se retire no se debe de llebva rel dominio. Se debe validar.
+
+cohort:
+Tipo: Texto
+Descripción: Mes y año de la primera transacción o inicio del servicio para un grupo de clientes, usado para análisis de cohortes.
+** cosecha: En que año y mes fue la alta de la suscripción.
+** 5 suscripciones, el cohort será el primero.
+
+start_year, start_month, start_day:
+Tipo: Numérico
+Descripción: Componentes derivados del start_date
+
+start_day_of_week:
+Tipo: Numérico
+Descripción: Día de la semana derivado del start_day (donde lunes=0, domingo=6).
+
+start_week_of_month:
+Tipo: Numérico
+Descripción: Semana del mes derivado del 'start_day'
+
+invoice_year, invoice_month:
+Tipo: Numérico
+Descripción: Año y mes derivados de la fecha de emisión de la factura. Derivado del 'date'.
+
+duedate_year, duedate_month:
+Tipo: Numérico
+Descripción: Año y mes derivados de la fecha de finalización ('end_date').
+
+f_renov:
+Tipo: Texto
+Descripción: Etiqueta que identifica si la transacción es una alta o una renovación ("alta" o "renovacion").
+** Observación: 
+*** 0: alta, >1: renovación
+
+familia_m:
+Tipo: Categórica
+Descripción: Familia de producto mapeada a partir de la columna final_familia (por ejemplo, "Hosting" o "Dominio.pe").
+** Observación:
+*** Es la más agregada de todas. 
+*** Agrupación que emplea German para su reportería
+
+usdpen: Dinámico
+Tipo: Numérico
+Descripción: Tasa de cambio utilizada para convertir montos de USD a PEN, según el periodo de la factura.
+** Observación:
+*** Tipo de cambio promedio del mes. Dinámico, a lo largo de los meses.
+*** Fuente: Yahoo finance.
+
+final_amount:
+Tipo: Numérico
+Descripción: Monto final en PEN calculado tras combinar montos originales y montos de actualizaciones, ajustado por tasa de cambio.
+** Observación:
+*** final_amount: Se mantiene en su moneda original. De ser dólares se mantiene en dólares, de ser soles se mantiene en soles.
+*** final_amount = real_amount + amount_u. Se debe validar este criterio ya que existen 20 casos donde amount_u está dentro de real_amount.
+
+famount_pen, famount_pen_cat:
+Tipo: Numérico
+Descripción: Montos convertidos de dólares a soles (se multiplica por el 'udspen'). De tener un currcode ='PEN', no habrá ningun cambio.
+** Observación:
+*** sin _cat: Con respecto al final_amount
+*** con _cat: Con respecto al amount
+
+famount_pen_notax, famount_pen_cat_notax:
+Tipo: Numérico
+Descripción: Monto final sin impuestos en soles (excluyendo 'taxrate') para el monto final y para el monto categorizado, respectivamente.
+** Observación:
+*** _notax = Se le quita el IGV
+*** sin _cat: Con respecto al final_amount
+*** con _cat: Con respecto al amount
+
+reactivation_time:
+Tipo: Numérico
+Descripción: Diferencia en días de la fecha de la transacción ('date') y la fecha de inicio del servicio ('start_date').
+** Observación:
+*** + pago despues de vencer su plan
+*** - pago antes de vencer su plan. Pueden ser dos casos: renovación con anticipación del plan o se pago con anticipación.
+*** 0 no se atrasaron
+
